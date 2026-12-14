@@ -87,6 +87,23 @@ Run tests:
 python -m pytest
 ```
 
+Lint and check formatting with ruff (CI runs both before the tests):
+
+```bash
+ruff check .
+ruff format --check .
+```
+
+To fix lint issues and reformat in place, run `ruff check --fix .` and `ruff format .`.
+
+The frontend is linted and type-checked in CI too. To run the same checks locally:
+
+```bash
+cd frontend
+npm run lint -- --deny-warnings
+npm run build
+```
+
 Verify form parsing support for the login route:
 
 ```bash
