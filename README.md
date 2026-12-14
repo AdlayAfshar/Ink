@@ -187,7 +187,16 @@ Backend tests use pytest and need a local PostgreSQL database named `ink_test` (
 python -m pytest
 ```
 
-Frontend checks:
+Backend lint and formatting use [ruff](https://docs.astral.sh/ruff/) (installed with the `dev` extras):
+
+```bash
+ruff check .
+ruff format --check .
+```
+
+Run `ruff check --fix .` and `ruff format .` to fix most issues automatically.
+
+Frontend checks (`npm run build` also runs the TypeScript type check):
 
 ```bash
 cd frontend
@@ -195,7 +204,7 @@ npm run lint
 npm run build
 ```
 
-CI runs the backend suite against a real PostgreSQL 16 service container on every pull request ([`test.yml`](.github/workflows/test.yml)).
+CI runs all of these on every pull request: ruff and the backend suite against a real PostgreSQL 16 service container in one job, and the frontend lint and build in another ([`test.yml`](.github/workflows/test.yml)).
 
 ## Deployment and operations
 
