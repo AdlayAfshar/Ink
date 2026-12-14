@@ -1,4 +1,6 @@
-from pydantic import BaseModel, Field
+from urllib.parse import urlparse
+
+from pydantic import BaseModel, Field, field_validator
 
 
 class DictionaryDefinition(BaseModel):
@@ -14,3 +16,21 @@ class DictionaryEntry(BaseModel):
     phonetic: str | None = None
     audio_url: str | None = None
     definitions: list[DictionaryDefinition] = Field(default_factory=list)
+
+    @field_validator("audio_url", mode="before")
+    @classmethod
+    def drop_unusable_audio_url(cls, value: object) -> object:
+        """Keep only absolute http(s) URLs; empty or relative values become None."""
+        if value is None:
+            return None
+
+        if not isinstance(value, str):
+            return value
+
+        value = value.strip()
+        parsed = urlparse(value)
+
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+            return None
+
+        return value

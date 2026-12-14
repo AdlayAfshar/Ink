@@ -1,6 +1,6 @@
 # API Design
 
-This document outlines planned endpoints. The foundation phase only implements `/` and `/health`.
+This document lists the API's endpoints. Implemented today: `GET /`, `GET /health`, the three `/auth` endpoints and `GET /dictionary/lookup/{word}`. Everything else below is planned.
 
 ## Auth
 
