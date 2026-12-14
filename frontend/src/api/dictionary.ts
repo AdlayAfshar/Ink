@@ -1,3 +1,5 @@
+import { ApiError, request } from "./client";
+
 export type DictionaryDefinition = {
   id: string | null;
   part_of_speech: string | null;
@@ -17,27 +19,25 @@ export type DictionaryEntry = {
 export async function lookupDictionary(
   word: string,
 ): Promise<DictionaryEntry> {
-  const apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
+  try {
+    return await request<DictionaryEntry>(
+      `/dictionary/lookup/${encodeURIComponent(word)}`,
+    );
+  } catch (error) {
+    if (error instanceof ApiError) {
+      if (error.status === 404) {
+        throw new ApiError(404, "Word not found");
+      }
 
-  if (!apiBaseUrl) {
-    throw new Error("VITE_API_BASE_URL is not configured");
+      if (error.status === 502) {
+        throw new ApiError(502, "Dictionary service is temporarily unavailable");
+      }
+
+      if (error.status !== 0) {
+        throw new ApiError(error.status, "Unable to search for this word");
+      }
+    }
+
+    throw error;
   }
-
-  const response = await fetch(
-    `${apiBaseUrl}/dictionary/lookup/${encodeURIComponent(word)}`,
-  );
-
-  if (response.status === 404) {
-    throw new Error("Word not found");
-  }
-
-  if (response.status === 502) {
-    throw new Error("Dictionary service is temporarily unavailable");
-  }
-
-  if (!response.ok) {
-    throw new Error("Unable to search for this word");
-  }
-
-  return response.json() as Promise<DictionaryEntry>;
 }

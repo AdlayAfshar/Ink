@@ -13,7 +13,107 @@ body {
 main {
   max-width: 720px;
   margin: 0 auto;
-  padding: 64px 24px;
+  padding: 48px 24px 64px;
+}
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 24px;
+  border-bottom: 1px solid #ddd;
+  background: white;
+}
+
+.site-header nav,
+.site-header .session {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.site-header a {
+  color: #555;
+  text-decoration: none;
+}
+
+.site-header a:hover,
+.site-header a.active {
+  color: #222;
+}
+
+.site-header a.active:not(.brand) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.site-header .brand {
+  font-weight: 700;
+  font-size: 1.2rem;
+  color: #222;
+}
+
+.muted {
+  color: #666;
+}
+
+.auth-page {
+  max-width: 400px;
+}
+
+form.auth-form {
+  flex-direction: column;
+  gap: 8px;
+}
+
+.auth-form label {
+  font-weight: 600;
+}
+
+.auth-form label:not(:first-child) {
+  margin-top: 8px;
+}
+
+.auth-form button {
+  margin-top: 16px;
+}
+
+.field-error,
+.form-error {
+  margin: 0;
+  color: #b00020;
+  font-size: 0.9rem;
+}
+
+.form-error {
+  padding: 10px 12px;
+  border: 1px solid #f1b3bd;
+  border-radius: 6px;
+  background: #fdecee;
+}
+
+.notice {
+  padding: 10px 12px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  background: white;
+}
+
+input[aria-invalid="true"] {
+  border-color: #b00020;
+}
+
+button.secondary {
+  padding: 8px 14px;
+  border: 1px solid #ccc;
+  background: white;
+  color: #222;
+}
+
+button.secondary:hover:not(:disabled) {
+  background: #eee;
 }
 
 h1 {
@@ -104,7 +204,7 @@ strong {
     flex-direction: column;
   }
 
-  button {
+  form button {
     width: 100%;
   }
 }
