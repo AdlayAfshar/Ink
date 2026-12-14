@@ -6,6 +6,7 @@ from sqlalchemy.dialects.postgresql import UUID as SQL_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.app.core.database import Base
+from backend.app.modules.dictionary.models import Word, WordDefinition
 
 
 class UserWord(Base):
@@ -35,6 +36,12 @@ class UserWord(Base):
         nullable=False,
         index=True,
     )
+    definition_id: Mapped[str | None] = mapped_column(
+        SQL_UUID(as_uuid=False),
+        ForeignKey("word_definitions.id"),
+        nullable=True,
+    )
+    context_sentence: Mapped[str | None] = mapped_column(Text, nullable=True)
     learning_status: Mapped[str] = mapped_column(
         String(50),
         nullable=False,
@@ -54,7 +61,13 @@ class UserWord(Base):
         nullable=True,
     )
 
-    notes: Mapped[list["UserWordNote"]] = relationship(back_populates="user_word")
+    word: Mapped["Word"] = relationship()
+    definition: Mapped["WordDefinition | None"] = relationship()
+    notes: Mapped[list["UserWordNote"]] = relationship(
+        back_populates="user_word",
+        cascade="all, delete-orphan",
+        order_by="UserWordNote.created_at",
+    )
 
 
 class UserWordNote(Base):

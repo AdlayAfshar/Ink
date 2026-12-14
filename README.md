@@ -1,6 +1,6 @@
 # Ink
 
-A vocabulary app for English learners: look up a word's meaning and pronunciation. Saving words to a personal glossary for review is next.
+A vocabulary app for English learners: look up a word's meaning and pronunciation. Saving words to a personal glossary works through the API; the glossary UI and review are next.
 
 [Live demo](https://ink-frontend-850771094851.europe-west2.run.app) · [API docs](https://ink-api-850771094851.europe-west2.run.app/docs) · [![Tests](https://github.com/AdlayAfshar/Ink/actions/workflows/test.yml/badge.svg)](https://github.com/AdlayAfshar/Ink/actions/workflows/test.yml)
 
@@ -23,12 +23,13 @@ Works today:
 - Word lookup with definitions, examples, synonyms, antonyms, phonetics and audio where the provider has it
 - Lookup cache in PostgreSQL, with Merriam-Webster fallback
 - Account API: register, log in (JWT), get current user. The frontend does not use it yet.
+- Glossary API: save words with a chosen definition and context sentence, list and search them, set learning status, add and delete notes. The frontend does not use it yet.
 - Frontend on Cloud Run; backend on Cloud Run with Cloud SQL and Secret Manager; CI and backend CD
 
 Next:
 
-- Saved words: glossary API and UI (the database tables exist; the endpoints don't yet)
-- Notes, tags and learning status on saved words
+- Saved words: glossary UI
+- Tags on saved words
 - Spaced-repetition review
 - Sign-in in the frontend
 

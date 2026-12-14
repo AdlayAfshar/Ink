@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field, field_validator
 
 
 class DictionaryDefinition(BaseModel):
+    id: str | None = None
     part_of_speech: str | None = None
     definition: str
     example: str | None = None

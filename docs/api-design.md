@@ -1,6 +1,6 @@
 # API Design
 
-This document lists the API's endpoints. Implemented today: `GET /`, `GET /health`, the three `/auth` endpoints and `GET /dictionary/lookup/{word}`. Everything else below is planned.
+This document lists the API's endpoints. Implemented today: `GET /`, `GET /health`, the three `/auth` endpoints, `GET /dictionary/lookup/{word}` and the `/glossary` endpoints below. Everything else is planned.
 
 ## Auth
 
@@ -10,17 +10,22 @@ This document lists the API's endpoints. Implemented today: `GET /`, `GET /healt
 
 ## Dictionary
 
-- `GET /dictionary/lookup/{word}`: look up a word from cached data or an external provider.
+- `GET /dictionary/lookup/{word}`: look up a word from cached data or an external provider. Each definition has an `id`, which can be sent as `definition_id` when saving the word.
 - `GET /dictionary/words/{word_id}`: retrieve stored dictionary data for a word.
 
 ## User Glossary
 
-- `GET /glossary/words`: list the current user's saved words.
-- `POST /glossary/words`: save a word to the user's glossary.
-- `GET /glossary/words/{user_word_id}`: retrieve one saved word.
-- `PATCH /glossary/words/{user_word_id}`: update learning status or metadata.
-- `DELETE /glossary/words/{user_word_id}`: remove a word from the user's glossary.
-- `POST /glossary/words/{user_word_id}/notes`: add a personal note.
+All glossary routes require a bearer token. A saved word or note that belongs to another user returns `404`, never `403`, so ids of other users' data are not revealed.
+
+- `POST /glossary/words`: save a word. Body `{word, definition_id?, context_sentence?}`. The word is resolved through the dictionary lookup, which creates the shared `Word` if needed. Returns `201`. Already saved by this user: `409`. `definition_id` not belonging to that word: `422`. Unknown word: `404`. Dictionary provider down: `502`.
+- `GET /glossary/words?limit=20&offset=0&q=`: list the current user's saved words, newest first. Returns `{items, total}`. `limit` is 1 to 100. `q` is a case-insensitive substring match on the word text.
+- `GET /glossary/words/{user_word_id}`: one saved word with its word text, chosen definition, context sentence, learning status and notes.
+- `PATCH /glossary/words/{user_word_id}`: update any of `definition_id`, `context_sentence`, `learning_status` (`new`, `learning`, `known`). Only fields in the body change. Sending `null` clears `definition_id` or `context_sentence`.
+- `DELETE /glossary/words/{user_word_id}`: remove a saved word and its notes. Returns `204`. The shared dictionary `Word` is never deleted.
+- `POST /glossary/words/{user_word_id}/notes`: add a note. Body `{note}`, 1 to 2000 characters after trimming. Returns `201`.
+- `DELETE /glossary/words/{user_word_id}/notes/{note_id}`: delete a note. Returns `204`.
+
+A malformed id in the path returns `422`.
 
 ## Reviews
 

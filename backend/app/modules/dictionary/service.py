@@ -46,6 +46,7 @@ def dictionary_entry_from_word(word: Word) -> DictionaryEntry:
 
         definitions.append(
             DictionaryDefinition(
+                id=stored_definition.id,
                 part_of_speech=stored_definition.part_of_speech,
                 definition=stored_definition.definition,
                 example=example,

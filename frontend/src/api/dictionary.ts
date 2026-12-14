@@ -1,4 +1,5 @@
 export type DictionaryDefinition = {
+  id: string | null;
   part_of_speech: string | null;
   definition: string;
   example: string | null;

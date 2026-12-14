@@ -15,6 +15,8 @@ def test_user_word_has_expected_columns():
     assert "saved_at" in columns
     assert "last_reviewed_at" in columns
     assert "next_review_at" in columns
+    assert "definition_id" in columns
+    assert "context_sentence" in columns
 
 
 def test_user_word_note_table_name():
