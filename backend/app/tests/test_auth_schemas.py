@@ -21,6 +21,23 @@ def test_user_create_rejects_short_password():
         UserCreate(email="user@example.com", password="short")
 
 
+def test_user_create_accepts_password_of_72_bytes():
+    user = UserCreate(email="user@example.com", password="a" * 72)
+
+    assert user.password == "a" * 72
+
+
+def test_user_create_rejects_password_over_72_bytes():
+    with pytest.raises(ValidationError):
+        UserCreate(email="user@example.com", password="a" * 73)
+
+
+def test_user_create_counts_password_bytes_not_characters():
+    # 25 characters, but 75 bytes in UTF-8.
+    with pytest.raises(ValidationError):
+        UserCreate(email="user@example.com", password="€" * 25)
+
+
 def test_user_read_excludes_hashed_password():
     user = UserRead(id="7fd9281d-9d90-45b4-afbc-72d4ae6de819", email="user@example.com")
 
