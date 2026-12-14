@@ -52,4 +52,3 @@ def lookup_word(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="Dictionary provider unavailable",
         ) from exc
-

@@ -13,6 +13,7 @@ from backend.app.modules.dictionary.schemas import DictionaryDefinition, Diction
 
 logger = logging.getLogger(__name__)
 
+
 class FreeDictionaryProvider:
     def __init__(
         self,

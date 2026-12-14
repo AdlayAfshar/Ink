@@ -55,8 +55,7 @@ class MerriamWebsterProvider:
             ) from exc
         except httpx.RequestError as exc:
             logger.error(
-                "Merriam-Webster provider request failed "
-                "word=%s error_type=%s",
+                "Merriam-Webster provider request failed word=%s error_type=%s",
                 normalized_word,
                 type(exc).__name__,
             )

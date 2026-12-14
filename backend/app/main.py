@@ -20,6 +20,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     logger.info("Application starting environment=%s", settings.environment)
     yield
 
+
 app = FastAPI(
     title=settings.app_name,
     description="Backend API for a personal glossary and vocabulary learning platform.",
