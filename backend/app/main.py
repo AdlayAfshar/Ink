@@ -9,6 +9,7 @@ from backend.app.core.config import settings
 from backend.app.core.logging import configure_logging
 from backend.app.modules.auth.router import router as auth_router
 from backend.app.modules.dictionary.router import router as dictionary_router
+from backend.app.modules.glossary.router import router as glossary_router
 
 configure_logging()
 
@@ -38,6 +39,7 @@ app.add_middleware(
 
 app.include_router(auth_router)
 app.include_router(dictionary_router)
+app.include_router(glossary_router)
 
 
 @app.get("/")
