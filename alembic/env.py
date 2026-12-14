@@ -1,22 +1,10 @@
 from logging.config import fileConfig
 
-from sqlalchemy import engine_from_config
-from sqlalchemy import pool
+from sqlalchemy import engine_from_config, pool
 
 from alembic import context
-
-from backend.app.core.database import Base
-from backend.app.modules.auth.models import User
-from backend.app.modules.dictionary.models import (
-    Word,
-    WordDefinition,
-    WordExample,
-    WordSynonym,
-)
-
-from backend.app.modules.glossary.models import UserWord, UserWordNote
-
 from backend.app.core.config import settings
+from backend.app.core.database import Base
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

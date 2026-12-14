@@ -4,5 +4,4 @@ from backend.app.modules.dictionary.schemas import DictionaryEntry
 
 
 class DictionaryProvider(Protocol):
-    def lookup(self, word: str) -> DictionaryEntry:
-        ...
+    def lookup(self, word: str) -> DictionaryEntry: ...
