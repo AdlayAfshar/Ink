@@ -1,52 +1,42 @@
-# Personal Glossary / Vocabulary Learning Platform
+# Ink
 
-## Overview
+A vocabulary app for English learners: look up a word's meaning and pronunciation. Saving words to a personal glossary for review is next.
 
-Personal Glossary is a backend-first vocabulary learning platform. It helps users search for words, save vocabulary to a personal glossary, add notes and tags, track learning status, and eventually review words with spaced repetition.
+[Live demo](https://ink-frontend-850771094851.europe-west2.run.app) · [API docs](https://ink-api-850771094851.europe-west2.run.app/docs) · [![Tests](https://github.com/AdlayAfshar/Ink/actions/workflows/test.yml/badge.svg)](https://github.com/AdlayAfshar/Ink/actions/workflows/test.yml)
 
-This is not intended to be a simple dictionary clone. The project is designed as a long-term backend engineering portfolio project that demonstrates thoughtful API design, data modelling, authentication, external API integration, caching, testing, documentation, and production readiness.
+![Ink showing the dictionary entry for "hello"](docs/images/demo.png)
 
-## Why This Project Exists
+**Stack:** Python, FastAPI, PostgreSQL, SQLAlchemy, Alembic, React, TypeScript, Docker, GitHub Actions, Cloud Run
 
-The goal is to build a real product while practicing the engineering skills expected from an industry-ready backend/software engineer. Each milestone should introduce a concrete engineering problem: modelling shared versus user-owned data, designing clean boundaries, integrating with external services, adding reliable tests, and preparing the system for deployment.
+## What's interesting here
 
-## Portfolio Goals
+- **Provider abstraction with fallback.** Lookups go to Free Dictionary first and fall back to Merriam-Webster when it fails, both behind one interface ([`providers/`](backend/app/modules/dictionary/providers), [`service.py`](backend/app/modules/dictionary/service.py), [ADR 0004](docs/architecture-decisions/0004-use-provider-abstraction-for-dictionary-sources.md)).
+- **Database-backed lookup cache.** A resolved word is normalized and stored in PostgreSQL, so repeat lookups skip the external API. Shared dictionary data is kept separate from user data ([ADR 0003](docs/architecture-decisions/0003-separate-global-dictionary-data-from-user-data.md), [database schema](docs/database-schema.md)).
+- **CI against real PostgreSQL.** Tests run against a Postgres 16 service container, not SQLite ([`test.yml`](.github/workflows/test.yml)).
+- **Continuous deployment to Cloud Run with a migration job.** Each push to `main` tests, builds the image, runs Alembic migrations as a Cloud Run job, deploys, then checks `/health` ([`deploy-backend.yml`](.github/workflows/deploy-backend.yml), [Operations Guide](docs/operations.md)).
+- **Decisions written down.** Architecture decision records for the framework, database, data split, provider design and hosting ([`docs/architecture-decisions/`](docs/architecture-decisions)).
 
-This repository should eventually show:
+## Status and roadmap
 
-- Clean backend architecture using FastAPI
-- REST API design with clear resource boundaries
-- PostgreSQL schema design and migrations
-- Authentication and authorization
-- External dictionary provider integration behind an abstraction
-- Caching of shared dictionary data
-- Automated testing with pytest
-- Clear technical documentation and architecture decisions
-- Incremental delivery through GitHub Issues and pull requests
+Works today:
 
-## Planned Architecture
+- Word lookup with definitions, examples, synonyms, antonyms, phonetics and audio where the provider has it
+- Lookup cache in PostgreSQL, with Merriam-Webster fallback
+- Account API: register, log in (JWT), get current user. The frontend does not use it yet.
+- Frontend on Cloud Run; backend on Cloud Run with Cloud SQL and Secret Manager; CI and backend CD
 
-The first implementation will be a modular monolith. The backend is organized around modules such as `auth`, `dictionary`, `glossary`, `reviews`, and `tags`. Shared dictionary data, such as words and definitions, is separate from user-specific data, such as saved words, notes, tags, and review history.
+Next:
 
-The system uses a FastAPI backend and PostgreSQL database. Dictionary lookups are handled through a provider abstraction, with Free Dictionary as the primary provider and Merriam-Webster as a fallback provider.
+- Saved words: glossary API and UI (the database tables exist; the endpoints don't yet)
+- Notes, tags and learning status on saved words
+- Spaced-repetition review
+- Sign-in in the frontend
 
-## Learning Outcomes
+The full endpoint plan is in [docs/api-design.md](docs/api-design.md).
 
-The project is intended to build practical experience with:
+## Running locally
 
-- FastAPI application structure
-- RESTful API design
-- PostgreSQL data modelling
-- SQLAlchemy ORM patterns
-- Alembic migrations
-- JWT authentication
-- External API integration
-- Caching strategies
-- Unit and integration testing
-- Docker-based local development
-- CI/CD, deployment, and observability
-
-## Local Backend Setup
+### Backend
 
 Requirements:
 
@@ -81,19 +71,13 @@ Health check:
 curl http://127.0.0.1:8000/health
 ```
 
-Run tests:
-
-```bash
-python -m pytest
-```
-
 Verify form parsing support for the login route:
 
 ```bash
 python -c "import multipart; print('python-multipart installed')"
 ```
 
-## Local Frontend Setup
+### Frontend
 
 Requirements:
 
@@ -137,7 +121,7 @@ Run the frontend linter:
 npm run lint
 ```
 
-## Run Frontend and Backend Together
+### Frontend and backend together
 
 Start the backend from the repository root:
 
@@ -161,7 +145,59 @@ Backend:  http://localhost:8000
 
 The frontend sends dictionary lookup requests to the backend using the API URL configured by `VITE_API_BASE_URL`.
 
-## Deployment
+### Backend with Docker
+
+Build the backend Docker image:
+
+```bash
+docker build -t ink-api .
+```
+
+### Frontend with Docker
+
+Build the frontend image with the backend API URL:
+
+```bash
+docker build \
+  --platform linux/amd64 \
+  --build-arg VITE_API_BASE_URL=http://localhost:8000 \
+  -t ink-frontend \
+  ./frontend
+```
+
+Run the frontend container:
+
+```bash
+docker run --rm \
+  -p 8080:8080 \
+  ink-frontend
+```
+
+The containerized frontend is then available at:
+
+```text
+http://localhost:8080
+```
+
+## Testing
+
+Backend tests use pytest and need a local PostgreSQL database named `ink_test` (`createdb ink_test`). Set `TEST_DATABASE_URL` to use a different one.
+
+```bash
+python -m pytest
+```
+
+Frontend checks:
+
+```bash
+cd frontend
+npm run lint
+npm run build
+```
+
+CI runs the backend suite against a real PostgreSQL 16 service container on every pull request ([`test.yml`](.github/workflows/test.yml)).
+
+## Deployment and operations
 
 The application is deployed on Google Cloud Platform, with both the frontend and backend running on Google Cloud Run.
 
@@ -241,44 +277,19 @@ The production integration has been manually verified by:
 - Confirming the backend CORS configuration allows the production frontend origin
 - Confirming the dictionary result is rendered correctly in the frontend
 
-## Current Status
-
-The project includes a deployed FastAPI backend, managed PostgreSQL database, public React/Vite frontend, dictionary provider fallback, production CORS configuration, automated tests, continuous backend deployment, and production logging.
-
-## Operations Documentation
+### Operations documentation
 
 Operational workflows are documented in [docs/operations.md](docs/operations.md), including local setup, Docker Compose, environment variables, migrations, Cloud Run deployment, logs, rollback, and common failure cases.
 
-## Run Backend with Docker
+## Learning goals
 
-Build the backend Docker image:
+Ink is also a deliberate practice project. Each milestone is meant to introduce a real backend problem:
 
-```bash
-docker build -t ink-api .
-```
-
-## Run Frontend with Docker
-
-Build the frontend image with the backend API URL:
-
-```bash
-docker build \
-  --platform linux/amd64 \
-  --build-arg VITE_API_BASE_URL=http://localhost:8000 \
-  -t ink-frontend \
-  ./frontend
-```
-
-Run the frontend container:
-
-```bash
-docker run --rm \
-  -p 8080:8080 \
-  ink-frontend
-```
-
-The containerized frontend is then available at:
-
-```text
-http://localhost:8080
-```
+- FastAPI application structure and REST API design
+- PostgreSQL data modelling with SQLAlchemy and Alembic migrations
+- JWT authentication
+- External API integration behind an abstraction, and caching its results
+- Unit and integration testing
+- Docker-based local development
+- CI/CD, deployment and observability
+- Incremental delivery through GitHub issues and pull requests

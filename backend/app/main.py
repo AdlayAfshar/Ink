@@ -42,8 +42,10 @@ app.include_router(dictionary_router)
 @app.get("/")
 def read_root() -> dict[str, str]:
     return {
-        "name": "Personal Glossary API",
-        "status": "foundation phase",
+        "name": app.title,
+        "version": app.version,
+        "docs": "/docs",
+        "health": "/health",
     }
 
 

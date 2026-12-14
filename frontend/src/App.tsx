@@ -4,9 +4,23 @@ import { useQuery } from "@tanstack/react-query";
 import "./App.css";
 import { lookupDictionary } from "./api/dictionary";
 
+function isPlayableAudioUrl(url: string | null): url is string {
+  if (!url) {
+    return false;
+  }
+
+  try {
+    const { protocol } = new URL(url);
+    return protocol === "https:" || protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
 function App() {
   const [word, setWord] = useState("");
   const [searchWord, setSearchWord] = useState("");
+  const [brokenAudioUrl, setBrokenAudioUrl] = useState<string | null>(null);
 
   const {
     data: result,
@@ -68,8 +82,13 @@ function App() {
 
           {result.phonetic && <p>{result.phonetic}</p>}
 
-          {result.audio_url && (
-            <audio controls src={result.audio_url}>
+          {isPlayableAudioUrl(result.audio_url) &&
+            result.audio_url !== brokenAudioUrl && (
+            <audio
+              controls
+              src={result.audio_url}
+              onError={() => setBrokenAudioUrl(result.audio_url)}
+            >
               Your browser does not support audio playback.
             </audio>
           )}

@@ -232,8 +232,10 @@ class FreeDictionaryProvider:
 
             audio = phonetic_data.get("audio")
 
-            if isinstance(audio, str) and audio.strip():
-                return audio
+            if isinstance(audio, str) and audio.strip().startswith(
+                ("https://", "http://")
+            ):
+                return audio.strip()
 
         return None
 

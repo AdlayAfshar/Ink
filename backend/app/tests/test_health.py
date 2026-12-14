@@ -16,4 +16,9 @@ def test_root() -> None:
     response = client.get("/")
 
     assert response.status_code == 200
-    assert response.json()["status"] == "foundation phase"
+    assert response.json() == {
+        "name": "Personal Glossary API",
+        "version": "0.1.0",
+        "docs": "/docs",
+        "health": "/health",
+    }

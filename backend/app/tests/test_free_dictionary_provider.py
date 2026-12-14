@@ -212,3 +212,47 @@ def test_lookup_encodes_word_before_building_url():
     result = provider.lookup("ice cream")
 
     assert result.word == "ice cream"
+
+
+def test_lookup_skips_empty_and_relative_audio():
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            status_code=200,
+            json=[
+                {
+                    "word": "example",
+                    "phonetics": [
+                        {"audio": ""},
+                        {"audio": "/media/example.mp3"},
+                        {"audio": "https://audio.test/example-us.mp3"},
+                    ],
+                    "meanings": [
+                        {"definitions": [{"definition": "A sample."}]},
+                    ],
+                }
+            ],
+        )
+
+    result = create_provider(handler).lookup("example")
+
+    assert result.audio_url == "https://audio.test/example-us.mp3"
+
+
+def test_lookup_returns_no_audio_when_none_is_usable():
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            status_code=200,
+            json=[
+                {
+                    "word": "example",
+                    "phonetics": [{"audio": ""}, {"audio": "example.mp3"}],
+                    "meanings": [
+                        {"definitions": [{"definition": "A sample."}]},
+                    ],
+                }
+            ],
+        )
+
+    result = create_provider(handler).lookup("example")
+
+    assert result.audio_url is None
