@@ -328,8 +328,8 @@ def test_dictionary_lookup_does_not_call_fallback_when_primary_succeeds(
     fallback_provider = TrackingDictionaryProvider()
 
     app.dependency_overrides[get_dictionary_provider] = lambda: primary_provider
-    app.dependency_overrides[get_fallback_dictionary_provider] = (
-        lambda: fallback_provider
+    app.dependency_overrides[get_fallback_dictionary_provider] = lambda: (
+        fallback_provider
     )
 
     response = client.get("/dictionary/lookup/book")
@@ -346,8 +346,8 @@ def test_dictionary_lookup_uses_fallback_when_primary_fails(
     fallback_provider = TrackingDictionaryProvider()
 
     app.dependency_overrides[get_dictionary_provider] = lambda: primary_provider
-    app.dependency_overrides[get_fallback_dictionary_provider] = (
-        lambda: fallback_provider
+    app.dependency_overrides[get_fallback_dictionary_provider] = lambda: (
+        fallback_provider
     )
 
     response = client.get("/dictionary/lookup/book")
@@ -365,8 +365,8 @@ def test_dictionary_lookup_does_not_call_fallback_when_word_not_found(
     fallback_provider = TrackingDictionaryProvider()
 
     app.dependency_overrides[get_dictionary_provider] = lambda: primary_provider
-    app.dependency_overrides[get_fallback_dictionary_provider] = (
-        lambda: fallback_provider
+    app.dependency_overrides[get_fallback_dictionary_provider] = lambda: (
+        fallback_provider
     )
 
     response = client.get("/dictionary/lookup/missing")
@@ -384,8 +384,8 @@ def test_dictionary_lookup_persists_fallback_result(
     fallback_provider = TrackingDictionaryProvider()
 
     app.dependency_overrides[get_dictionary_provider] = lambda: primary_provider
-    app.dependency_overrides[get_fallback_dictionary_provider] = (
-        lambda: fallback_provider
+    app.dependency_overrides[get_fallback_dictionary_provider] = lambda: (
+        fallback_provider
     )
 
     response = client.get("/dictionary/lookup/book")
@@ -423,8 +423,8 @@ def test_dictionary_lookup_cache_skips_primary_and_fallback(
     fallback_provider = TrackingDictionaryProvider()
 
     app.dependency_overrides[get_dictionary_provider] = lambda: primary_provider
-    app.dependency_overrides[get_fallback_dictionary_provider] = (
-        lambda: fallback_provider
+    app.dependency_overrides[get_fallback_dictionary_provider] = lambda: (
+        fallback_provider
     )
 
     second_response = client.get("/dictionary/lookup/book")
@@ -442,8 +442,8 @@ def test_dictionary_lookup_returns_502_when_primary_and_fallback_fail(
     fallback_provider = FailingDictionaryProvider()
 
     app.dependency_overrides[get_dictionary_provider] = lambda: primary_provider
-    app.dependency_overrides[get_fallback_dictionary_provider] = (
-        lambda: fallback_provider
+    app.dependency_overrides[get_fallback_dictionary_provider] = lambda: (
+        fallback_provider
     )
 
     response = client.get("/dictionary/lookup/book")

@@ -14,14 +14,16 @@ class User(Base):
     # Integer auto-increment primary key (traditional SQL approach).
     # id: Mapped[int] = mapped_column(primary_key=True, index=True)
 
-    # Uses Python UUID objects (better type safety, slightly more serialization overhead). Requires: import uuid
+    # Uses Python UUID objects (better type safety, slightly more serialization
+    # overhead). Requires: import uuid
     # id: Mapped[uuid.UUID] = mapped_column(
     #     SQL_UUID(as_uuid=True),
     #     primary_key=True,
     #     server_default=sa.text("gen_random_uuid()"),
     # )
 
-    # Uses plain strings (simpler to work with in APIs while PostgreSQL still stores a UUID).
+    # Uses plain strings (simpler to work with in APIs while PostgreSQL still
+    # stores a UUID).
     id: Mapped[str] = mapped_column(
         SQL_UUID(as_uuid=False),
         primary_key=True,
