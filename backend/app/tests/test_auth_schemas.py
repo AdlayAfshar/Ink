@@ -38,3 +38,15 @@ def test_token_has_default_bearer_type():
 
     assert token.access_token == "fake-token"
     assert token.token_type == "bearer"
+
+
+def test_user_create_accepts_password_of_exactly_72_bytes():
+    user = UserCreate(email="user@example.com", password="a" * 72)
+
+    assert len(user.password.encode("utf-8")) == 72
+
+
+def test_user_create_rejects_password_over_72_bytes():
+    # 40 characters, but "é" is 2 bytes in UTF-8, so this is 80 bytes.
+    with pytest.raises(ValidationError):
+        UserCreate(email="user@example.com", password="é" * 40)
