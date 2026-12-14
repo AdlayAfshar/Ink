@@ -22,7 +22,7 @@ Works today:
 
 - Word lookup with definitions, examples, synonyms, antonyms, phonetics and audio where the provider has it
 - Lookup cache in PostgreSQL, with Merriam-Webster fallback
-- Account API: register, log in (JWT), get current user. The frontend does not use it yet.
+- Accounts: register, log in and log out in the frontend (JWT), with protected pages and a redirect to login when the session expires
 - Glossary API: save words with a chosen definition and context sentence, list and search them, set learning status, add and delete notes. The frontend does not use it yet.
 - Frontend on Cloud Run; backend on Cloud Run with Cloud SQL and Secret Manager; CI and backend CD
 
@@ -31,7 +31,6 @@ Next:
 - Saved words: glossary UI
 - Tags on saved words
 - Spaced-repetition review
-- Sign-in in the frontend
 
 The full endpoint plan is in [docs/api-design.md](docs/api-design.md).
 
