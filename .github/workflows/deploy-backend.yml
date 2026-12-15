@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - "frontend/**"
+      - ".github/workflows/deploy-frontend.yml"
 
 concurrency:
   group: deploy-backend-production
@@ -110,3 +113,8 @@ jobs:
 
       - name: Verify deployment health
         run: curl --fail --show-error "${{ steps.deploy.outputs.url }}/health"
+
+      - name: Smoke test dictionary lookup
+        # /health does not touch the database; a lookup reads and writes the
+        # dictionary cache in PostgreSQL and calls the provider on a miss.
+        run: curl --fail --show-error --silent --output /dev/null "${{ steps.deploy.outputs.url }}/dictionary/lookup/test"

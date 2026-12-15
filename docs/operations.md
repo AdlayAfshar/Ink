@@ -263,9 +263,11 @@ curl --fail --show-error \
   https://ink-api-850771094851.europe-west2.run.app/health
 ```
 
-The GitHub Actions backend deployment workflow performs the same high-level sequence on pushes to `main`: tests, build, push, update migration job, run migrations, deploy, and health-check.
+The GitHub Actions backend deployment workflow ([`deploy-backend.yml`](../.github/workflows/deploy-backend.yml)) performs the same high-level sequence on pushes to `main`: tests, build, push, update migration job, run migrations, deploy, health-check, and a smoke test that looks up a word (`/dictionary/lookup/test`), which fails if the database or dictionary provider is broken. Pushes that only change `frontend/**` skip the backend deployment.
 
 ## Frontend Deployment
+
+The frontend deploys automatically. [`deploy-frontend.yml`](../.github/workflows/deploy-frontend.yml) runs on pushes to `main` that change `frontend/**`: lint and build, build the image with the production `VITE_API_BASE_URL`, push it tagged with the commit SHA, deploy `ink-frontend`, then fetch the page and check it contains the app root. To redeploy without a code change, run the workflow from the Actions tab (**Run workflow**). The manual steps below are for first-time setup and debugging.
 
 Production frontend deployment target:
 
