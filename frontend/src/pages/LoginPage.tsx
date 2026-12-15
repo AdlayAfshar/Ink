@@ -45,7 +45,7 @@ export function LoginPage() {
       />
 
       <p className="muted">
-        No account yet? <Link to="/register">Register</Link>
+        No account yet? <Link to="/register" state={location.state}>Sign up</Link>
       </p>
     </div>
   );

@@ -3,6 +3,7 @@ import { Route, Routes } from "react-router";
 import "./App.css";
 import { RequireAuth } from "./auth/RequireAuth";
 import { Layout } from "./components/Layout";
+import { AccountPage } from "./pages/AccountPage";
 import { GlossaryDetailPage } from "./pages/GlossaryDetailPage";
 import { GlossaryPage } from "./pages/GlossaryPage";
 import { LoginPage } from "./pages/LoginPage";
@@ -23,6 +24,7 @@ function App() {
           <Route path="glossary" element={<GlossaryPage />} />
           <Route path="glossary/:id" element={<GlossaryDetailPage />} />
           <Route path="review" element={<ReviewPage />} />
+          <Route path="account" element={<AccountPage />} />
         </Route>
 
         <Route path="*" element={<NotFoundPage />} />

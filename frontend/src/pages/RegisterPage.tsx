@@ -1,4 +1,4 @@
-import { Link, Navigate, useNavigate } from "react-router";
+import { Link, Navigate, useLocation, useNavigate } from "react-router";
 
 import { useAuth } from "../auth/useAuth";
 import { AuthForm } from "../components/AuthForm";
@@ -6,15 +6,19 @@ import { AuthForm } from "../components/AuthForm";
 export function RegisterPage() {
   const { status, register } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  // Return to the page the user came from (for example the same search).
+  const from = (location.state as { from?: string } | null)?.from;
+  const redirectTo = from && !["/login", "/register"].includes(from) ? from : "/glossary";
 
   if (status === "authenticated") {
-    return <Navigate to="/glossary" replace />;
+    return <Navigate to={redirectTo} replace />;
   }
 
   async function handleRegister(email: string, password: string) {
     // Registering also signs the user in, so they land straight in the app.
     await register(email, password);
-    navigate("/glossary", { replace: true });
+    navigate(redirectTo, { replace: true });
   }
 
   return (
@@ -29,7 +33,7 @@ export function RegisterPage() {
       />
 
       <p className="muted">
-        Already have an account? <Link to="/login">Log in</Link>
+        Already have an account? <Link to="/login" state={location.state}>Log in</Link>
       </p>
     </div>
   );
