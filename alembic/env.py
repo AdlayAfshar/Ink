@@ -11,6 +11,7 @@ from backend.app.core.database import Base
 import backend.app.modules.auth.models  # noqa: F401  # isort: skip
 import backend.app.modules.dictionary.models  # noqa: F401  # isort: skip
 import backend.app.modules.glossary.models  # noqa: F401  # isort: skip
+import backend.app.modules.lists.models  # noqa: F401  # isort: skip
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

@@ -24,12 +24,14 @@ from backend.app.modules.glossary.schemas import (
     UserWordNoteRead,
     UserWordRead,
     UserWordUpdate,
+    WordListRef,
 )
 
-_LOAD_RELATED = (
+LOAD_RELATED = (
     selectinload(UserWord.word).selectinload(Word.definitions),
     selectinload(UserWord.definition),
     selectinload(UserWord.notes),
+    selectinload(UserWord.lists),
 )
 
 
@@ -63,6 +65,12 @@ def user_word_read(user_word: UserWord) -> UserWordRead:
             UserWordNoteRead(id=note.id, note=note.note, created_at=note.created_at)
             for note in user_word.notes
         ],
+        lists=[
+            WordListRef(id=word_list.id, name=word_list.name)
+            for word_list in sorted(
+                user_word.lists, key=lambda item: (item.name.lower(), item.id)
+            )
+        ],
     )
 
 
@@ -95,7 +103,7 @@ def get_user_word(db: Session, user: User, user_word_id: str) -> UserWord:
     user_word = db.scalar(
         select(UserWord)
         .where(UserWord.id == user_word_id, UserWord.user_id == user.id)
-        .options(*_LOAD_RELATED)
+        .options(*LOAD_RELATED)
     )
 
     if user_word is None:
@@ -186,7 +194,7 @@ def list_words(
         query.order_by(UserWord.saved_at.desc(), UserWord.id.desc())
         .limit(limit)
         .offset(offset)
-        .options(*_LOAD_RELATED)
+        .options(*LOAD_RELATED)
     ).all()
 
     return UserWordList(

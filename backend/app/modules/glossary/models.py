@@ -7,6 +7,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.app.core.database import Base
 from backend.app.modules.dictionary.models import Word, WordDefinition
+from backend.app.modules.lists.models import WordList
 
 
 class UserWord(Base):
@@ -67,6 +68,12 @@ class UserWord(Base):
         back_populates="user_word",
         cascade="all, delete-orphan",
         order_by="UserWordNote.created_at",
+    )
+    # Read-only: the database cascade on word_list_items removes the links
+    # when the saved word is deleted. Sorted by name in user_word_read.
+    lists: Mapped[list["WordList"]] = relationship(
+        secondary="word_list_items",
+        viewonly=True,
     )
 
 
