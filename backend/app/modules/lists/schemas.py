@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from pydantic import BaseModel, Field, field_validator
 
 
@@ -17,3 +19,4 @@ class WordListRead(BaseModel):
     id: str
     name: str
     word_count: int
+    created_at: datetime

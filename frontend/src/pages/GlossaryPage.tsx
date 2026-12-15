@@ -202,9 +202,16 @@ export function GlossaryPage() {
     });
   }
 
+  // The first click only starts selecting, with nothing ticked; after that
+  // the box selects or clears the whole page.
   function toggleAll() {
     setConfirming(null);
-    setSelectionMode(true);
+
+    if (!selectionMode) {
+      setSelectionMode(true);
+      return;
+    }
+
     setSelected(allSelected ? new Set() : new Set(items.map((item) => item.id)));
   }
 
@@ -324,7 +331,7 @@ export function GlossaryPage() {
             <div className="bulk-actions">
               <span className="bulk-count">{visibleSelected.length} selected</span>
               <AddToListMenu
-                userWordIds={visibleSelected.map((item) => item.id)}
+                words={visibleSelected}
                 onDone={stopSelecting}
               />
               <button
@@ -339,8 +346,8 @@ export function GlossaryPage() {
                   <path d="M3 6h18M19 6v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M10 11v6M14 11v6" />
                 </svg>
               </button>
-              <button type="button" className="btn secondary small" onClick={stopSelecting}>
-                Done
+              <button type="button" className="bulk-cancel" onClick={stopSelecting}>
+                Cancel
               </button>
             </div>
           ) : null}
@@ -414,7 +421,12 @@ export function GlossaryPage() {
               <tbody>
                 {items.map((item) => {
                   const checked = selected.has(item.id);
-                  const open = () => navigate(`/glossary/${item.id}`, { state: { q, page } });
+                  // While selecting, a click anywhere on the row selects it
+                  // instead of opening the word.
+                  const open = () =>
+                    selectionMode
+                      ? toggleRow(item.id)
+                      : navigate(`/glossary/${item.id}`, { state: { q, page } });
 
                   return (
                     <tr key={item.id} className={checked ? "checked" : ""} onClick={open}>
@@ -434,7 +446,14 @@ export function GlossaryPage() {
                           to={`/glossary/${item.id}`}
                           state={{ q, page }}
                           className="word-link"
-                          onClick={(event) => event.stopPropagation()}
+                          onClick={(event) => {
+                            event.stopPropagation();
+
+                            if (selectionMode) {
+                              event.preventDefault();
+                              toggleRow(item.id);
+                            }
+                          }}
                         >
                           {item.word}
                         </Link>

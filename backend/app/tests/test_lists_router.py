@@ -80,6 +80,7 @@ def test_create_list(client: TestClient, headers: AuthHeaders):
     assert body["name"] == "Travel"
     assert body["word_count"] == 0
     assert body["id"]
+    assert body["created_at"]
 
 
 @pytest.mark.parametrize("name", ["", "   ", "x" * 81])

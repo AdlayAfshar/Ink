@@ -1,26 +1,27 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
+import { ApiError } from "../api/client";
 import { createList, refreshListData, type WordList } from "../api/lists";
 import { useAuth } from "../auth/useAuth";
 
 type NewListFormProps = {
   // Runs right after the list is created, before the data refreshes, such as
-  // adding a word to the new list.
+  // adding words to the new list.
   afterCreate?: (list: WordList) => Promise<unknown>;
-  onDone?: (list: WordList) => void;
-  submitLabel?: string;
+  placeholder?: string;
   autoFocus?: boolean;
 };
 
+/** The "New list" field at the bottom of the list pickers. */
 export function NewListForm({
   afterCreate,
-  onDone,
-  submitLabel = "Create",
+  placeholder = "Create a list",
   autoFocus = false,
 }: NewListFormProps) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const inputId = useId();
   const [name, setName] = useState("");
   const trimmed = name.trim();
 
@@ -30,10 +31,7 @@ export function NewListForm({
       await afterCreate?.(list);
       return list;
     },
-    onSuccess: (list) => {
-      setName("");
-      onDone?.(list);
-    },
+    onSuccess: () => setName(""),
     // Refresh even after a failed afterCreate: the list itself was made.
     onSettled: () => refreshListData(queryClient, user?.id ?? ""),
   });
@@ -49,28 +47,33 @@ export function NewListForm({
         }
       }}
     >
-      <div className="new-list-row">
-        <input
-          type="text"
-          value={name}
-          maxLength={80}
-          placeholder="New list"
-          aria-label="New list name"
-          autoFocus={autoFocus}
-          onChange={(event) => {
-            setName(event.target.value);
-            create.reset();
-          }}
-        />
-        <button type="submit" className="btn small" disabled={!trimmed || create.isPending}>
-          {create.isPending ? "Saving…" : submitLabel}
-        </button>
-      </div>
+      <label htmlFor={inputId} className="new-list-label">
+        New list
+      </label>
+      <input
+        id={inputId}
+        type="text"
+        value={name}
+        maxLength={80}
+        placeholder={placeholder}
+        autoComplete="off"
+        autoFocus={autoFocus}
+        className={create.isError ? "has-error" : undefined}
+        onChange={(event) => {
+          setName(event.target.value);
+          create.reset();
+        }}
+      />
       {create.isError && (
-        <p className="field-error" role="alert">
-          {create.error.message}
+        <p className="new-list-error" role="alert">
+          {create.error instanceof ApiError && create.error.status === 409
+            ? "This list already exists."
+            : create.error.message}
         </p>
       )}
+      <button type="submit" className="menu-action" disabled={!trimmed || create.isPending}>
+        {create.isPending ? "Creating…" : "＋ Create new list"}
+      </button>
     </form>
   );
 }

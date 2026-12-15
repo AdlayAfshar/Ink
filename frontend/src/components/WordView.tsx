@@ -294,9 +294,9 @@ export function WordView({
   return (
     <div className="word-page-body">
       {card}
-      <aside className="word-side" aria-label="Learning">
-        <section className="panel side-box">
-          <h3>Learning</h3>
+      <aside className="word-side" aria-label="Word details">
+        {organise}
+        <section className="panel side-box" aria-label="Learning status">
           <label className="field">
             Status
             <select
@@ -317,7 +317,6 @@ export function WordView({
             </p>
           )}
         </section>
-        {organise}
       </aside>
     </div>
   );

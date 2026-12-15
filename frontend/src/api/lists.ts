@@ -7,6 +7,7 @@ export type WordList = {
   id: string;
   name: string;
   word_count: number;
+  created_at: string;
 };
 
 export type WordListRef = {
@@ -79,4 +80,13 @@ export function addWordToList(listId: string, userWordId: string): Promise<void>
 
 export function removeWordFromList(listId: string, userWordId: string): Promise<void> {
   return request<void>(itemPath(listId, userWordId), { method: "DELETE" });
+}
+
+/**
+ * Saved words whose text contains `q` (up to 100), with the lists each is
+ * in: lets the Lists tab's search find lists by the words in them.
+ */
+export function searchSavedWords(q: string): Promise<UserWordList> {
+  const params = new URLSearchParams({ limit: "100", offset: "0", q });
+  return request<UserWordList>(`/glossary/words?${params}`);
 }
