@@ -22,6 +22,7 @@ All glossary routes require a bearer token. A saved word or note that belongs to
 - `GET /glossary/words?limit=20&offset=0&q=`: list the current user's saved words, newest first. Returns `{items, total}`. `limit` is 1 to 100. `q` is a case-insensitive substring match on the word text.
 - `GET /glossary/words/{user_word_id}`: one saved word with its word text, chosen definition, context sentence, learning status and notes.
   Every saved word in a response also has `short_definition`: the chosen definition's text, or the word's first dictionary meaning when none is chosen. Lists use it as a one-line summary.
+  Every saved word also has `lists`: `[{id, name}]`, the lists it is in, sorted by name. A new word is in no list.
 - `PATCH /glossary/words/{user_word_id}`: update any of `definition_id`, `context_sentence`, `learning_status` (`new`, `learning`, `known`). Only fields in the body change. Sending `null` clears `definition_id` or `context_sentence`.
 - `DELETE /glossary/words/{user_word_id}`: remove a saved word and its notes. Returns `204`. The shared dictionary `Word` is never deleted.
 - `POST /glossary/words/{user_word_id}/notes`: add a note. Body `{note}`, 1 to 2000 characters after trimming. Returns `201`.
@@ -29,6 +30,20 @@ All glossary routes require a bearer token. A saved word or note that belongs to
 - `DELETE /glossary/words/{user_word_id}/notes/{note_id}`: delete a note. Returns `204`.
 
 A malformed id in the path returns `422`.
+
+## Lists
+
+A list is a user-named group of saved words. A saved word can be in any number of lists. All list routes require a bearer token. A list or saved word that belongs to another user returns `404`, never `403`. A malformed id in the path returns `422`.
+
+- `GET /lists`: the current user's lists, sorted by name (ignoring case). Each item is `{id, name, word_count}`.
+- `POST /lists`: create a list. Body `{name}`, 1 to 80 characters after trimming. Returns `201` with the list. A list with the same name, ignoring case, already exists: `409`.
+- `PATCH /lists/{list_id}`: rename a list. Same body and rules as create. Changing only the case of the list's own name is allowed.
+- `DELETE /lists/{list_id}`: delete the list. Returns `204`. The saved words in it are kept.
+- `GET /lists/{list_id}/words?limit=20&offset=0`: the saved words in the list, most recently added first. Returns `{items, total}`, with items shaped like `GET /glossary/words`. `limit` is 1 to 100.
+- `PUT /lists/{list_id}/words/{user_word_id}`: add a saved word to the list. Returns `204`. Adding a word that is already in the list also returns `204`.
+- `DELETE /lists/{list_id}/words/{user_word_id}`: remove a saved word from the list. Returns `204`, also when the word was not in the list.
+
+Deleting a saved word removes it from all its lists.
 
 ## Reviews
 

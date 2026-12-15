@@ -96,6 +96,11 @@ class SavedDefinition(BaseModel):
     definition: str
 
 
+class WordListRef(BaseModel):
+    id: str
+    name: str
+
+
 class UserWordRead(BaseModel):
     id: str
     word: str
@@ -108,6 +113,8 @@ class UserWordRead(BaseModel):
     last_reviewed_at: datetime | None = None
     next_review_at: datetime | None = None
     notes: list[UserWordNoteRead] = Field(default_factory=list)
+    # The lists this word is in, sorted by name, for the word card's chips.
+    lists: list[WordListRef] = Field(default_factory=list)
 
 
 class UserWordList(BaseModel):

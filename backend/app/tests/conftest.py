@@ -12,6 +12,7 @@ from backend.app.main import app
 from backend.app.modules.auth import models as auth_models  # noqa: F401
 from backend.app.modules.dictionary import models as dictionary_models  # noqa: F401
 from backend.app.modules.glossary import models as glossary_models  # noqa: F401
+from backend.app.modules.lists import models as lists_models  # noqa: F401
 
 
 @pytest.fixture
