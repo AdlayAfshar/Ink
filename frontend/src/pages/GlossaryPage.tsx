@@ -13,6 +13,8 @@ import {
   statusLabel,
 } from "../api/glossary";
 import { useAuth } from "../auth/useAuth";
+import { AddToListMenu } from "../components/AddToListMenu";
+import { GlossaryTabs } from "../components/GlossaryTabs";
 import { useFeedback } from "../feedback/FeedbackContext";
 
 const SEARCH_DELAY_MS = 300;
@@ -104,8 +106,7 @@ export function GlossaryPage() {
 
   const [searchText, setSearchText] = useState(q);
   const [previousQ, setPreviousQ] = useState(q);
-  // Row checkboxes only show while selecting, as in the prototype. The bulk
-  // toolbar is where later actions (such as "Add to list") will go.
+  // Row checkboxes only show while selecting, as in the prototype.
   const [selectionMode, setSelectionMode] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [confirming, setConfirming] = useState<string[] | null>(null);
@@ -257,9 +258,8 @@ export function GlossaryPage() {
 
   return (
     <section className="glossary-page">
-      <div className="section-bar">
-        <h1 className="section-tab active">Words</h1>
-      </div>
+      <h1 className="visually-hidden">Words</h1>
+      <GlossaryTabs />
 
       <div className="glossary-controls">
         <div className="search-box compact">
@@ -323,6 +323,10 @@ export function GlossaryPage() {
           ) : selectionMode ? (
             <div className="bulk-actions">
               <span className="bulk-count">{visibleSelected.length} selected</span>
+              <AddToListMenu
+                userWordIds={visibleSelected.map((item) => item.id)}
+                onDone={stopSelecting}
+              />
               <button
                 type="button"
                 className="icon-button danger-hover"

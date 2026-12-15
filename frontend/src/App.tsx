@@ -6,6 +6,8 @@ import { Layout } from "./components/Layout";
 import { AccountPage } from "./pages/AccountPage";
 import { GlossaryDetailPage } from "./pages/GlossaryDetailPage";
 import { GlossaryPage } from "./pages/GlossaryPage";
+import { ListPage } from "./pages/ListPage";
+import { ListsPage } from "./pages/ListsPage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { RegisterPage } from "./pages/RegisterPage";
@@ -22,6 +24,8 @@ function App() {
 
         <Route element={<RequireAuth />}>
           <Route path="glossary" element={<GlossaryPage />} />
+          <Route path="glossary/lists" element={<ListsPage />} />
+          <Route path="glossary/lists/:listId" element={<ListPage />} />
           <Route path="glossary/:id" element={<GlossaryDetailPage />} />
           <Route path="review" element={<ReviewPage />} />
           <Route path="account" element={<AccountPage />} />
