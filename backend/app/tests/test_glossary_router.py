@@ -488,7 +488,8 @@ def test_lookup_anonymous_has_null_user_word_id(client: TestClient):
 
     assert response.status_code == 200
     assert response.json()["user_word_id"] is None
-    assert response.headers["vary"] == "Authorization"
+    # CORS may add "Origin" to Vary as well; Authorization must be in it.
+    assert "Authorization" in response.headers["vary"].replace(" ", "").split(",")
     assert "cache-control" not in response.headers
 
 
@@ -500,7 +501,8 @@ def test_lookup_signed_in_before_saving_has_null_user_word_id(
     assert response.status_code == 200
     assert response.json()["user_word_id"] is None
     assert response.headers["cache-control"] == "private, no-store"
-    assert response.headers["vary"] == "Authorization"
+    # CORS may add "Origin" to Vary as well; Authorization must be in it.
+    assert "Authorization" in response.headers["vary"].replace(" ", "").split(",")
 
 
 def test_lookup_returns_user_word_id_after_saving(
