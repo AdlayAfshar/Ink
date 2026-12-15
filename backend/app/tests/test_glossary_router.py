@@ -478,3 +478,185 @@ def test_delete_note_through_another_saved_word_returns_404(client, headers):
     )
 
     assert response.status_code == 404
+
+
+# --- GET /dictionary/lookup/{word} with optional auth ---
+
+
+def test_lookup_anonymous_has_null_user_word_id(client: TestClient):
+    response = client.get("/dictionary/lookup/apple")
+
+    assert response.status_code == 200
+    assert response.json()["user_word_id"] is None
+    assert response.headers["vary"] == "Authorization"
+    assert "cache-control" not in response.headers
+
+
+def test_lookup_signed_in_before_saving_has_null_user_word_id(
+    client: TestClient, headers: AuthHeaders
+):
+    response = client.get("/dictionary/lookup/apple", headers=headers)
+
+    assert response.status_code == 200
+    assert response.json()["user_word_id"] is None
+    assert response.headers["cache-control"] == "private, no-store"
+    assert response.headers["vary"] == "Authorization"
+
+
+def test_lookup_returns_user_word_id_after_saving(
+    client: TestClient, headers: AuthHeaders
+):
+    saved_id = save(client, headers).json()["id"]
+
+    response = client.get("/dictionary/lookup/Apple", headers=headers)
+
+    assert response.status_code == 200
+    assert response.json()["user_word_id"] == saved_id
+
+
+def test_lookup_user_word_id_is_null_after_delete(
+    client: TestClient, headers: AuthHeaders
+):
+    saved_id = save(client, headers).json()["id"]
+    client.delete(f"/glossary/words/{saved_id}", headers=headers)
+
+    response = client.get("/dictionary/lookup/apple", headers=headers)
+
+    assert response.json()["user_word_id"] is None
+
+
+def test_lookup_does_not_reveal_other_users_saved_word(
+    client: TestClient, headers: AuthHeaders, other_headers: AuthHeaders
+):
+    save(client, headers)
+
+    other = client.get("/dictionary/lookup/apple", headers=other_headers)
+    anonymous = client.get("/dictionary/lookup/apple")
+
+    assert other.json()["user_word_id"] is None
+    assert anonymous.json()["user_word_id"] is None
+
+
+def test_lookup_with_invalid_token_returns_401(client: TestClient):
+    response = client.get(
+        "/dictionary/lookup/apple",
+        headers={"Authorization": "Bearer not-a-real-token"},
+    )
+
+    assert response.status_code == 401
+
+
+# --- PATCH /glossary/words/{id}/notes/{note_id} ---
+
+
+def _add_note(client: TestClient, headers: AuthHeaders, user_word_id: str, note: str):
+    response = client.post(
+        f"/glossary/words/{user_word_id}/notes", json={"note": note}, headers=headers
+    )
+    assert response.status_code == 201
+    return response.json()["id"]
+
+
+def test_update_note(client: TestClient, headers: AuthHeaders):
+    user_word_id = save(client, headers).json()["id"]
+    note_id = _add_note(client, headers, user_word_id, "First draft")
+
+    response = client.patch(
+        f"/glossary/words/{user_word_id}/notes/{note_id}",
+        json={"note": "  Second draft  "},
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    assert response.json()["id"] == note_id
+    assert response.json()["note"] == "Second draft"
+
+    word = client.get(f"/glossary/words/{user_word_id}", headers=headers).json()
+    assert [note["note"] for note in word["notes"]] == ["Second draft"]
+
+
+@pytest.mark.parametrize("note", ["", "   "])
+def test_update_note_with_blank_text_deletes_it(client, headers, note: str):
+    user_word_id = save(client, headers).json()["id"]
+    note_id = _add_note(client, headers, user_word_id, "Temporary")
+
+    response = client.patch(
+        f"/glossary/words/{user_word_id}/notes/{note_id}",
+        json={"note": note},
+        headers=headers,
+    )
+
+    assert response.status_code == 204
+    word = client.get(f"/glossary/words/{user_word_id}", headers=headers).json()
+    assert word["notes"] == []
+
+
+def test_update_note_rejects_too_long_text(client, headers):
+    user_word_id = save(client, headers).json()["id"]
+    note_id = _add_note(client, headers, user_word_id, "Short")
+
+    response = client.patch(
+        f"/glossary/words/{user_word_id}/notes/{note_id}",
+        json={"note": "x" * 2001},
+        headers=headers,
+    )
+
+    assert response.status_code == 422
+
+
+def test_update_note_requires_auth(client: TestClient, headers: AuthHeaders):
+    user_word_id = save(client, headers).json()["id"]
+    note_id = _add_note(client, headers, user_word_id, "Mine")
+
+    response = client.patch(
+        f"/glossary/words/{user_word_id}/notes/{note_id}", json={"note": "x"}
+    )
+
+    assert response.status_code == 401
+
+
+def test_update_other_users_note_returns_404(client, headers, other_headers):
+    user_word_id = save(client, headers).json()["id"]
+    note_id = _add_note(client, headers, user_word_id, "Mine")
+
+    response = client.patch(
+        f"/glossary/words/{user_word_id}/notes/{note_id}",
+        json={"note": "Not yours"},
+        headers=other_headers,
+    )
+
+    assert response.status_code == 404
+
+
+def test_update_unknown_note_returns_404(client, headers):
+    user_word_id = save(client, headers).json()["id"]
+
+    response = client.patch(
+        f"/glossary/words/{user_word_id}/notes/{uuid4()}",
+        json={"note": "x"},
+        headers=headers,
+    )
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Note not found"}
+
+
+# --- short_definition ---
+
+
+def test_short_definition_is_first_meaning_when_none_chosen(client, headers):
+    save(client, headers)
+
+    item = client.get("/glossary/words", headers=headers).json()["items"][0]
+
+    assert item["definition"] is None
+    assert item["short_definition"] == "A fake definition used for testing."
+
+
+def test_short_definition_is_chosen_meaning(client, headers):
+    definition_id = definition_id_for(client, "apple")
+    save(client, headers, definition_id=definition_id)
+
+    item = client.get("/glossary/words", headers=headers).json()["items"][0]
+
+    assert item["short_definition"] == item["definition"]["definition"]
