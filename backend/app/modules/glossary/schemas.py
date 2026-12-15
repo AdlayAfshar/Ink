@@ -73,6 +73,17 @@ class UserWordNoteCreate(BaseModel):
         return value
 
 
+class UserWordNoteUpdate(BaseModel):
+    """New text for a note. Blank text (after trimming) deletes the note."""
+
+    note: str = Field(max_length=2000)
+
+    @field_validator("note")
+    @classmethod
+    def strip_note(cls, value: str) -> str:
+        return value.strip()
+
+
 class UserWordNoteRead(BaseModel):
     id: str
     note: str
@@ -89,6 +100,8 @@ class UserWordRead(BaseModel):
     id: str
     word: str
     definition: SavedDefinition | None = None
+    # One line for lists: the chosen meaning, else the word's first meaning.
+    short_definition: str | None = None
     context_sentence: str | None = None
     learning_status: LearningStatus
     saved_at: datetime

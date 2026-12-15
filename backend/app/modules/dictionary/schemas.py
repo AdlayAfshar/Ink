@@ -35,3 +35,13 @@ class DictionaryEntry(BaseModel):
             return None
 
         return value
+
+
+class DictionaryLookupResponse(DictionaryEntry):
+    """A dictionary entry plus the current user's saved state for the word.
+
+    `user_word_id` is the id of the caller's saved glossary word, or None when
+    the caller is anonymous or has not saved this word.
+    """
+
+    user_word_id: str | None = None

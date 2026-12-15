@@ -11,6 +11,7 @@ This document lists the API's endpoints. Implemented today: `GET /`, `GET /healt
 ## Dictionary
 
 - `GET /dictionary/lookup/{word}`: look up a word from cached data or an external provider. Each definition has an `id`, which can be sent as `definition_id` when saving the word.
+  Authentication is optional. With no token the lookup works anonymously. With a valid bearer token the response also carries `user_word_id`, the caller's saved glossary word for this word, or `null` if they have not saved it (always `null` for anonymous callers). An invalid or expired token returns `401`. Responses send `Vary: Authorization`, and signed-in responses send `Cache-Control: private, no-store` so no shared cache stores one user's saved state.
 - `GET /dictionary/words/{word_id}`: retrieve stored dictionary data for a word.
 
 ## User Glossary
@@ -20,9 +21,11 @@ All glossary routes require a bearer token. A saved word or note that belongs to
 - `POST /glossary/words`: save a word. Body `{word, definition_id?, context_sentence?}`. The word is resolved through the dictionary lookup, which creates the shared `Word` if needed. Returns `201`. Already saved by this user: `409`. `definition_id` not belonging to that word: `422`. Unknown word: `404`. Dictionary provider down: `502`.
 - `GET /glossary/words?limit=20&offset=0&q=`: list the current user's saved words, newest first. Returns `{items, total}`. `limit` is 1 to 100. `q` is a case-insensitive substring match on the word text.
 - `GET /glossary/words/{user_word_id}`: one saved word with its word text, chosen definition, context sentence, learning status and notes.
+  Every saved word in a response also has `short_definition`: the chosen definition's text, or the word's first dictionary meaning when none is chosen. Lists use it as a one-line summary.
 - `PATCH /glossary/words/{user_word_id}`: update any of `definition_id`, `context_sentence`, `learning_status` (`new`, `learning`, `known`). Only fields in the body change. Sending `null` clears `definition_id` or `context_sentence`.
 - `DELETE /glossary/words/{user_word_id}`: remove a saved word and its notes. Returns `204`. The shared dictionary `Word` is never deleted.
 - `POST /glossary/words/{user_word_id}/notes`: add a note. Body `{note}`, 1 to 2000 characters after trimming. Returns `201`.
+- `PATCH /glossary/words/{user_word_id}/notes/{note_id}`: change a note's text. Body `{note}`, up to 2000 characters after trimming. Returns the note. Blank text deletes the note and returns `204`.
 - `DELETE /glossary/words/{user_word_id}/notes/{note_id}`: delete a note. Returns `204`.
 
 A malformed id in the path returns `422`.

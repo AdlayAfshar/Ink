@@ -14,7 +14,16 @@ export type DictionaryEntry = {
   phonetic: string | null;
   audio_url: string | null;
   definitions: DictionaryDefinition[];
+  // The signed-in user's saved glossary word for this word, or null when the
+  // user is anonymous or has not saved it.
+  user_word_id: string | null;
 };
+
+// The lookup carries the user's saved state, so each user (and anonymous
+// visitors) gets their own cache entry. The search and word pages share it.
+export function dictionaryKey(userId: string | undefined, word: string) {
+  return ["dictionary", userId ?? "anonymous", word] as const;
+}
 
 export async function lookupDictionary(
   word: string,

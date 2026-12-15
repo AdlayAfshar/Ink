@@ -28,6 +28,7 @@ from backend.app.modules.glossary.schemas import (
     UserWordList,
     UserWordNoteCreate,
     UserWordNoteRead,
+    UserWordNoteUpdate,
     UserWordRead,
     UserWordUpdate,
 )
@@ -163,6 +164,36 @@ def add_note(
         note = service.add_note(db, user, str(user_word_id), payload.note)
     except UserWordNotFoundError as exc:
         raise _saved_word_not_found() from exc
+
+    return UserWordNoteRead(id=note.id, note=note.note, created_at=note.created_at)
+
+
+@router.patch(
+    "/words/{user_word_id}/notes/{note_id}",
+    response_model=UserWordNoteRead,
+    responses={204: {"description": "Blank note: the note was deleted"}},
+)
+def update_note(
+    user_word_id: UUID,
+    note_id: UUID,
+    payload: UserWordNoteUpdate,
+    user: CurrentUser,
+    db: DbSession,
+) -> UserWordNoteRead | Response:
+    try:
+        note = service.update_note(
+            db, user, str(user_word_id), str(note_id), payload.note
+        )
+    except UserWordNotFoundError as exc:
+        raise _saved_word_not_found() from exc
+    except UserWordNoteNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Note not found",
+        ) from exc
+
+    if note is None:
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
 
     return UserWordNoteRead(id=note.id, note=note.note, created_at=note.created_at)
 

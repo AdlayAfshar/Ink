@@ -8,6 +8,7 @@ from backend.app.modules.dictionary.providers.base import DictionaryProvider
 from backend.app.modules.dictionary.service import (
     get_stored_word,
     lookup_dictionary_entry,
+    normalize_word,
 )
 from backend.app.modules.glossary.exceptions import (
     InvalidDefinitionError,
@@ -26,7 +27,7 @@ from backend.app.modules.glossary.schemas import (
 )
 
 _LOAD_RELATED = (
-    selectinload(UserWord.word),
+    selectinload(UserWord.word).selectinload(Word.definitions),
     selectinload(UserWord.definition),
     selectinload(UserWord.notes),
 )
@@ -42,10 +43,17 @@ def user_word_read(user_word: UserWord) -> UserWordRead:
             definition=user_word.definition.definition,
         )
 
+    short_definition = definition.definition if definition is not None else None
+
+    if short_definition is None and user_word.word.definitions:
+        first = min(user_word.word.definitions, key=lambda item: item.position)
+        short_definition = first.definition
+
     return UserWordRead(
         id=user_word.id,
         word=user_word.word.text,
         definition=definition,
+        short_definition=short_definition,
         context_sentence=user_word.context_sentence,
         learning_status=user_word.learning_status,
         saved_at=user_word.saved_at,
@@ -67,6 +75,19 @@ def _check_definition(db: Session, word_id: str, definition_id: str) -> None:
 
     if definition is None or definition.word_id != word_id:
         raise InvalidDefinitionError("Definition does not belong to this word")
+
+
+def find_user_word_id(db: Session, user: User, word_text: str) -> str | None:
+    """Return the id of the user's saved word for this dictionary word, if any."""
+    return db.scalar(
+        select(UserWord.id)
+        .join(Word, UserWord.word_id == Word.id)
+        .where(
+            UserWord.user_id == user.id,
+            Word.text == normalize_word(word_text),
+            Word.language == "en",
+        )
+    )
 
 
 def get_user_word(db: Session, user: User, user_word_id: str) -> UserWord:
@@ -222,7 +243,7 @@ def add_note(db: Session, user: User, user_word_id: str, note: str) -> UserWordN
     return user_word_note
 
 
-def delete_note(db: Session, user: User, user_word_id: str, note_id: str) -> None:
+def _get_note(db: Session, user: User, user_word_id: str, note_id: str) -> UserWordNote:
     user_word = get_user_word(db, user, user_word_id)
 
     user_word_note = db.scalar(
@@ -234,6 +255,30 @@ def delete_note(db: Session, user: User, user_word_id: str, note_id: str) -> Non
 
     if user_word_note is None:
         raise UserWordNoteNotFoundError(note_id)
+
+    return user_word_note
+
+
+def update_note(
+    db: Session, user: User, user_word_id: str, note_id: str, note: str
+) -> UserWordNote | None:
+    """Change a note's text. Blank text deletes the note and returns None."""
+    user_word_note = _get_note(db, user, user_word_id, note_id)
+
+    if not note:
+        db.delete(user_word_note)
+        db.commit()
+        return None
+
+    user_word_note.note = note
+    db.commit()
+    db.refresh(user_word_note)
+
+    return user_word_note
+
+
+def delete_note(db: Session, user: User, user_word_id: str, note_id: str) -> None:
+    user_word_note = _get_note(db, user, user_word_id, note_id)
 
     db.delete(user_word_note)
     db.commit()

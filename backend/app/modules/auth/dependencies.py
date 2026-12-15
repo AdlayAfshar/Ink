@@ -11,13 +11,13 @@ from backend.app.modules.auth.models import User
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
+# Same scheme, but a missing Authorization header gives None instead of a 401.
+optional_oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login", auto_error=False)
+
 DbSession = Annotated[Session, Depends(get_db)]
 
 
-def get_current_user(
-    token: Annotated[str, Depends(oauth2_scheme)],
-    db: DbSession,
-) -> User:
+def _user_from_token(token: str, db: Session) -> User:
     credentials_error = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",
@@ -45,3 +45,25 @@ def get_current_user(
         raise credentials_error
 
     return user
+
+
+def get_current_user(
+    token: Annotated[str, Depends(oauth2_scheme)],
+    db: DbSession,
+) -> User:
+    return _user_from_token(token, db)
+
+
+def get_optional_current_user(
+    token: Annotated[str | None, Depends(optional_oauth2_scheme)],
+    db: DbSession,
+) -> User | None:
+    """Return the user for a valid token, or None when no token is sent.
+
+    A token that is sent but invalid or expired still returns 401, so the
+    client learns its session is over instead of silently becoming anonymous.
+    """
+    if token is None:
+        return None
+
+    return _user_from_token(token, db)
