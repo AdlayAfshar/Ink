@@ -1,4 +1,5 @@
 import { request } from "./client";
+import type { WordListRef } from "./lists";
 
 export type LearningStatus = "new" | "learning" | "known";
 
@@ -28,6 +29,8 @@ export type UserWord = {
   last_reviewed_at: string | null;
   next_review_at: string | null;
   notes: UserWordNote[];
+  // The lists this word is in, sorted by name.
+  lists: WordListRef[];
 };
 
 export type UserWordList = {

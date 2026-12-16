@@ -13,6 +13,8 @@ import {
   statusLabel,
 } from "../api/glossary";
 import { useAuth } from "../auth/useAuth";
+import { AddToListMenu } from "../components/AddToListMenu";
+import { GlossaryTabs } from "../components/GlossaryTabs";
 import { useFeedback } from "../feedback/FeedbackContext";
 
 const SEARCH_DELAY_MS = 300;
@@ -104,8 +106,7 @@ export function GlossaryPage() {
 
   const [searchText, setSearchText] = useState(q);
   const [previousQ, setPreviousQ] = useState(q);
-  // Row checkboxes only show while selecting, as in the prototype. The bulk
-  // toolbar is where later actions (such as "Add to list") will go.
+  // Row checkboxes only show while selecting, as in the prototype.
   const [selectionMode, setSelectionMode] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [confirming, setConfirming] = useState<string[] | null>(null);
@@ -201,9 +202,16 @@ export function GlossaryPage() {
     });
   }
 
+  // The first click only starts selecting, with nothing ticked; after that
+  // the box selects or clears the whole page.
   function toggleAll() {
     setConfirming(null);
-    setSelectionMode(true);
+
+    if (!selectionMode) {
+      setSelectionMode(true);
+      return;
+    }
+
     setSelected(allSelected ? new Set() : new Set(items.map((item) => item.id)));
   }
 
@@ -257,9 +265,8 @@ export function GlossaryPage() {
 
   return (
     <section className="glossary-page">
-      <div className="section-bar">
-        <h1 className="section-tab active">Words</h1>
-      </div>
+      <h1 className="visually-hidden">Words</h1>
+      <GlossaryTabs />
 
       <div className="glossary-controls">
         <div className="search-box compact">
@@ -323,6 +330,10 @@ export function GlossaryPage() {
           ) : selectionMode ? (
             <div className="bulk-actions">
               <span className="bulk-count">{visibleSelected.length} selected</span>
+              <AddToListMenu
+                words={visibleSelected}
+                onDone={stopSelecting}
+              />
               <button
                 type="button"
                 className="icon-button danger-hover"
@@ -335,8 +346,8 @@ export function GlossaryPage() {
                   <path d="M3 6h18M19 6v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M10 11v6M14 11v6" />
                 </svg>
               </button>
-              <button type="button" className="btn secondary small" onClick={stopSelecting}>
-                Done
+              <button type="button" className="bulk-cancel" onClick={stopSelecting}>
+                Cancel
               </button>
             </div>
           ) : null}
@@ -410,7 +421,12 @@ export function GlossaryPage() {
               <tbody>
                 {items.map((item) => {
                   const checked = selected.has(item.id);
-                  const open = () => navigate(`/glossary/${item.id}`, { state: { q, page } });
+                  // While selecting, a click anywhere on the row selects it
+                  // instead of opening the word.
+                  const open = () =>
+                    selectionMode
+                      ? toggleRow(item.id)
+                      : navigate(`/glossary/${item.id}`, { state: { q, page } });
 
                   return (
                     <tr key={item.id} className={checked ? "checked" : ""} onClick={open}>
@@ -430,7 +446,14 @@ export function GlossaryPage() {
                           to={`/glossary/${item.id}`}
                           state={{ q, page }}
                           className="word-link"
-                          onClick={(event) => event.stopPropagation()}
+                          onClick={(event) => {
+                            event.stopPropagation();
+
+                            if (selectionMode) {
+                              event.preventDefault();
+                              toggleRow(item.id);
+                            }
+                          }}
                         >
                           {item.word}
                         </Link>

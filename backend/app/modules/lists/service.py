@@ -33,6 +33,7 @@ def _read(db: Session, word_list: WordList) -> WordListRead:
         id=word_list.id,
         name=word_list.name,
         word_count=_word_count(db, word_list.id),
+        created_at=word_list.created_at,
     )
 
 
@@ -75,7 +76,12 @@ def _commit_name(db: Session, name: str) -> None:
 def list_lists(db: Session, user: User) -> list[WordListRead]:
     """Return the user's lists with their word counts, sorted by name."""
     rows = db.execute(
-        select(WordList.id, WordList.name, func.count(WordListItem.user_word_id))
+        select(
+            WordList.id,
+            WordList.name,
+            WordList.created_at,
+            func.count(WordListItem.user_word_id),
+        )
         .outerjoin(WordListItem, WordListItem.list_id == WordList.id)
         .where(WordList.user_id == user.id)
         .group_by(WordList.id)
@@ -83,8 +89,8 @@ def list_lists(db: Session, user: User) -> list[WordListRead]:
     ).all()
 
     return [
-        WordListRead(id=list_id, name=name, word_count=count)
-        for list_id, name, count in rows
+        WordListRead(id=list_id, name=name, word_count=count, created_at=created_at)
+        for list_id, name, created_at, count in rows
     ]
 
 

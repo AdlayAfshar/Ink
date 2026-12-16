@@ -16,8 +16,10 @@ import {
   type LearningStatus,
   type UserWord,
 } from "../api/glossary";
+import { wordListKeys } from "../api/lists";
 import { useAuth } from "../auth/useAuth";
 import { NotesEditor } from "./NotesEditor";
+import { OrganiseBox } from "./OrganiseBox";
 import { SaveStar } from "./SaveStar";
 import { WordCard } from "./WordCard";
 
@@ -87,8 +89,12 @@ export function WordView({
     setNoteText(userWord.notes[0]?.note ?? "");
   }
 
+  // The glossary table and the word lists (their counts) both change.
   function refreshLists() {
-    return queryClient.invalidateQueries({ queryKey: glossaryKeys.lists(userId) });
+    return Promise.all([
+      queryClient.invalidateQueries({ queryKey: glossaryKeys.lists(userId) }),
+      queryClient.invalidateQueries({ queryKey: wordListKeys.all(userId) }),
+    ]);
   }
 
   function setDictionarySavedId(userWordId: string | null) {
@@ -240,6 +246,13 @@ export function WordView({
     />
   ) : null;
 
+  // Only for a saved word; a newly saved word is in no list until the user
+  // picks one here.
+  const organise =
+    signedIn && savedId && userWord?.id === savedId ? (
+      <OrganiseBox userWordId={savedId} word={entry.word} lists={userWord.lists} />
+    ) : null;
+
   const card = (
     <WordCard
       entry={entry}
@@ -267,6 +280,7 @@ export function WordView({
               {notes}
             </section>
           )}
+          {organise}
           {side}
         </div>
       </div>
@@ -280,9 +294,9 @@ export function WordView({
   return (
     <div className="word-page-body">
       {card}
-      <aside className="word-side" aria-label="Learning">
-        <section className="panel side-box">
-          <h3>Learning</h3>
+      <aside className="word-side" aria-label="Word details">
+        {organise}
+        <section className="panel side-box" aria-label="Learning status">
           <label className="field">
             Status
             <select
