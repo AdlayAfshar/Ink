@@ -51,20 +51,26 @@ def create_list(
     payload: WordListWrite, user: CurrentUser, db: DbSession
 ) -> WordListRead:
     try:
-        return service.create_list(db, user, payload.name)
+        return service.create_list(db, user, payload.name, payload.description)
     except WordListNameTakenError as exc:
         raise _name_taken() from exc
 
 
 @router.patch("/{list_id}", response_model=WordListRead)
-def rename_list(
+def update_list(
     list_id: UUID,
     payload: WordListWrite,
     user: CurrentUser,
     db: DbSession,
 ) -> WordListRead:
+    # Only touch the description when the body names it.
+    changes = (
+        {"description": payload.description}
+        if "description" in payload.model_fields_set
+        else {}
+    )
     try:
-        return service.rename_list(db, user, str(list_id), payload.name)
+        return service.update_list(db, user, str(list_id), payload.name, **changes)
     except WordListNotFoundError as exc:
         raise _list_not_found() from exc
     except WordListNameTakenError as exc:
