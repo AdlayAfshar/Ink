@@ -211,6 +211,95 @@ def test_rename_list_requires_auth(client: TestClient, headers: AuthHeaders):
     assert client.patch(f"/lists/{list_id}", json={"name": "X"}).status_code == 401
 
 
+# --- description ---
+
+
+def test_create_list_without_description_has_none(client, headers):
+    response = client.post("/lists", json={"name": "Verbs"}, headers=headers)
+
+    assert response.status_code == 201
+    assert response.json()["description"] is None
+
+
+def test_create_list_with_description(client, headers):
+    response = client.post(
+        "/lists",
+        json={"name": "Essay", "description": "  Essay and argument vocabulary  "},
+        headers=headers,
+    )
+
+    assert response.status_code == 201
+    assert response.json()["description"] == "Essay and argument vocabulary"
+    lists = client.get("/lists", headers=headers).json()
+    assert lists[0]["description"] == "Essay and argument vocabulary"
+
+
+@pytest.mark.parametrize("description", ["", "   "])
+def test_create_list_blank_description_is_stored_as_null(client, headers, description):
+    response = client.post(
+        "/lists", json={"name": "Verbs", "description": description}, headers=headers
+    )
+
+    assert response.status_code == 201
+    assert response.json()["description"] is None
+
+
+def test_description_length_limit(client, headers):
+    ok = client.post(
+        "/lists", json={"name": "A", "description": "x" * 280}, headers=headers
+    )
+    too_long = client.post(
+        "/lists", json={"name": "B", "description": "x" * 281}, headers=headers
+    )
+
+    assert ok.status_code == 201
+    assert too_long.status_code == 422
+
+
+def test_update_list_sets_and_clears_description(client, headers):
+    list_id = create_list(client, headers, "Verbs")
+
+    set_response = client.patch(
+        f"/lists/{list_id}",
+        json={"name": "Verbs", "description": "Irregular ones"},
+        headers=headers,
+    )
+    clear_response = client.patch(
+        f"/lists/{list_id}", json={"name": "Verbs", "description": ""}, headers=headers
+    )
+
+    assert set_response.status_code == 200
+    assert set_response.json()["description"] == "Irregular ones"
+    assert clear_response.status_code == 200
+    assert clear_response.json()["description"] is None
+
+
+def test_rename_without_description_keeps_it(client, headers):
+    response = client.post(
+        "/lists", json={"name": "Verbs", "description": "Irregular"}, headers=headers
+    )
+    list_id = response.json()["id"]
+
+    response = client.patch(
+        f"/lists/{list_id}", json={"name": "Old verbs"}, headers=headers
+    )
+
+    assert response.status_code == 200
+    assert response.json()["description"] == "Irregular"
+
+
+def test_update_list_rejects_long_description(client, headers):
+    list_id = create_list(client, headers)
+
+    response = client.patch(
+        f"/lists/{list_id}",
+        json={"name": "Verbs", "description": "x" * 281},
+        headers=headers,
+    )
+
+    assert response.status_code == 422
+
+
 # --- DELETE /lists/{list_id} ---
 
 

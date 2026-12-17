@@ -1635,11 +1635,15 @@ a.section-tab:hover {
   /* All lists fit: the more there are, the narrower each column. */
   --step: max(12px, min(84px, calc(440px / var(--pages))));
   position: relative;
+  /* Its own stacking context: the page z-indexes below grow with the number
+     of lists, but stay inside the book and never cover the app header. */
+  z-index: 1;
 }
 
 .list-book > .word-list-head {
   position: relative;
-  z-index: 10;
+  /* Above every page, however many lists there are. */
+  z-index: calc(var(--pages) + 1);
   margin-right: calc(var(--pages) * var(--step));
   background: color-mix(in srgb, var(--blue-soft) 86%, transparent);
 }
@@ -1650,7 +1654,9 @@ a.section-tab:hover {
   bottom: 0;
   left: 0;
   right: calc((var(--pages) - 1 - var(--i)) * var(--step));
-  z-index: calc(9 - var(--i));
+  /* Earlier pages on top. Stays at 1 or more: a negative z-index put the
+     last pages behind the page, so pointing at them did nothing. */
+  z-index: calc(var(--pages) - var(--i));
   border: 1px solid #c9d8f5;
   border-bottom-width: 2px;
   border-radius: var(--radius) var(--radius) 0 0;
@@ -1673,7 +1679,7 @@ a.section-tab:hover {
   position: absolute;
   top: calc(24px + var(--i) * (100% - 18px) / var(--pages));
   right: calc((var(--pages) - 1 - var(--i)) * var(--step));
-  z-index: 30;
+  z-index: calc(var(--pages) + 30);
 }
 
 /* Over the page, on a soft see-through card. */
@@ -1911,6 +1917,18 @@ a.section-tab:hover {
   overflow-wrap: anywhere;
 }
 
+/* Lighter than the name and count, below a dashed line inside the band. */
+.list-detail-description {
+  margin: 8px 0 0;
+  padding-top: 10px;
+  border-top: 1px dashed #c9d8f5;
+  /* Same as the word count: light, but readable (WCAG AA on the band). */
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
 /* "+ Add words" and ⋯ joined into one button group. */
 .list-head-actions {
   display: flex;
@@ -1956,22 +1974,6 @@ a.section-tab:hover {
 
 .list-head-actions .row-menu {
   display: flex;
-}
-
-.list-rename-form {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 24px;
-}
-
-.list-rename-form input[type="text"] {
-  flex: 1;
-  min-width: 180px;
-}
-
-.list-rename-form .field-error {
-  flex-basis: 100%;
 }
 
 .note {
@@ -2220,6 +2222,24 @@ a.section-tab:hover {
 
 .list-dialog .field-error {
   margin-top: 8px;
+}
+
+.list-dialog-description {
+  margin-top: 16px;
+}
+
+.list-dialog-description textarea {
+  padding: 10px 12px;
+  border-color: var(--line);
+  border-radius: var(--radius);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.list-dialog-count {
+  justify-self: end;
+  font-weight: 400;
 }
 
 .list-dialog-actions {

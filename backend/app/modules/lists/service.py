@@ -32,6 +32,7 @@ def _read(db: Session, word_list: WordList) -> WordListRead:
     return WordListRead(
         id=word_list.id,
         name=word_list.name,
+        description=word_list.description,
         word_count=_word_count(db, word_list.id),
         created_at=word_list.created_at,
     )
@@ -79,6 +80,7 @@ def list_lists(db: Session, user: User) -> list[WordListRead]:
         select(
             WordList.id,
             WordList.name,
+            WordList.description,
             WordList.created_at,
             func.count(WordListItem.user_word_id),
         )
@@ -89,15 +91,23 @@ def list_lists(db: Session, user: User) -> list[WordListRead]:
     ).all()
 
     return [
-        WordListRead(id=list_id, name=name, word_count=count, created_at=created_at)
-        for list_id, name, created_at, count in rows
+        WordListRead(
+            id=list_id,
+            name=name,
+            description=description,
+            word_count=count,
+            created_at=created_at,
+        )
+        for list_id, name, description, created_at, count in rows
     ]
 
 
-def create_list(db: Session, user: User, name: str) -> WordListRead:
+def create_list(
+    db: Session, user: User, name: str, description: str | None = None
+) -> WordListRead:
     _check_name_free(db, user, name)
 
-    word_list = WordList(user_id=user.id, name=name)
+    word_list = WordList(user_id=user.id, name=name, description=description)
     db.add(word_list)
     _commit_name(db, name)
     db.refresh(word_list)
@@ -105,11 +115,23 @@ def create_list(db: Session, user: User, name: str) -> WordListRead:
     return _read(db, word_list)
 
 
-def rename_list(db: Session, user: User, list_id: str, name: str) -> WordListRead:
+_KEEP = object()
+
+
+def update_list(
+    db: Session,
+    user: User,
+    list_id: str,
+    name: str,
+    description: str | None | object = _KEEP,
+) -> WordListRead:
+    """Rename the list, and change its description unless it is left out."""
     word_list = get_list(db, user, list_id)
     _check_name_free(db, user, name, except_id=word_list.id)
 
     word_list.name = name
+    if description is not _KEEP:
+        word_list.description = description
     _commit_name(db, name)
     db.refresh(word_list)
 

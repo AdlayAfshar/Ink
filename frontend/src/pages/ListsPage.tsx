@@ -22,8 +22,8 @@ import {
   listWordsInList,
   refreshListData,
   removeWordFromList,
-  renameList,
   searchSavedWords,
+  updateList,
   wordListKeys,
   type WordList,
 } from "../api/lists";
@@ -41,21 +41,37 @@ function readPage(value: string | null): number {
   return Number.isInteger(page) && page > 0 ? page : 1;
 }
 
-/** The "Create a new list" dialog behind the "+ New list" button. */
-function NewListDialog({ onClose }: { onClose: (created?: WordList) => void }) {
+const DESCRIPTION_MAX = 280;
+
+/**
+ * The "Create a new list" dialog behind the "+ New list" button. Given a
+ * list, it is the ⋯ menu's "Edit list" dialog instead.
+ */
+function ListDialog({
+  list,
+  onClose,
+}: {
+  list?: WordList;
+  onClose: (saved?: WordList) => void;
+}) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const ref = useRef<HTMLDialogElement>(null);
-  const [name, setName] = useState("");
+  const [name, setName] = useState(list?.name ?? "");
+  const [description, setDescription] = useState(list?.description ?? "");
   const trimmed = name.trim();
+  const editing = Boolean(list);
 
   useEffect(() => {
     ref.current?.showModal();
   }, []);
 
-  const create = useMutation({
-    mutationFn: createList,
-    onSuccess: (list) => onClose(list),
+  const save = useMutation({
+    mutationFn: () =>
+      list
+        ? updateList(list.id, trimmed, description.trim())
+        : createList(trimmed, description.trim()),
+    onSuccess: (saved) => onClose(saved),
     onSettled: () => refreshListData(queryClient, user?.id ?? ""),
   });
 
@@ -63,19 +79,21 @@ function NewListDialog({ onClose }: { onClose: (created?: WordList) => void }) {
     <dialog
       ref={ref}
       className="list-dialog"
-      aria-labelledby="new-list-title"
+      aria-labelledby="list-dialog-title"
       onClose={() => onClose()}
     >
       <form
         onSubmit={(event) => {
           event.preventDefault();
 
-          if (trimmed && !create.isPending) {
-            create.mutate(trimmed);
+          if (trimmed && !save.isPending) {
+            save.mutate();
           }
         }}
       >
-        <h3 id="new-list-title">Create a new list</h3>
+        <h3 id="list-dialog-title">
+          {editing ? "Edit list" : "Create a new list"}
+        </h3>
         <label className="field">
           Name *
           <input
@@ -88,13 +106,29 @@ function NewListDialog({ onClose }: { onClose: (created?: WordList) => void }) {
             autoFocus
             onChange={(event) => {
               setName(event.target.value);
-              create.reset();
+              save.reset();
             }}
           />
         </label>
-        {create.isError && (
+        <label className="field list-dialog-description">
+          Description (optional)
+          <textarea
+            value={description}
+            maxLength={DESCRIPTION_MAX}
+            rows={3}
+            placeholder="e.g. Essay and argument vocabulary"
+            onChange={(event) => {
+              setDescription(event.target.value);
+              save.reset();
+            }}
+          />
+          <span className="list-dialog-count">
+            {description.length} / {DESCRIPTION_MAX}
+          </span>
+        </label>
+        {save.isError && (
           <p className="field-error" role="alert">
-            {create.error.message}
+            {save.error.message}
           </p>
         )}
         <div className="list-dialog-actions">
@@ -108,9 +142,13 @@ function NewListDialog({ onClose }: { onClose: (created?: WordList) => void }) {
           <button
             type="submit"
             className="btn"
-            disabled={!trimmed || create.isPending}
+            disabled={!trimmed || save.isPending}
           >
-            {create.isPending ? "Creating…" : "Create list"}
+            {save.isPending
+              ? "Saving…"
+              : editing
+                ? "Save"
+                : "Create list"}
           </button>
         </div>
       </form>
@@ -118,7 +156,6 @@ function NewListDialog({ onClose }: { onClose: (created?: WordList) => void }) {
   );
 }
 
-/** "+ Add words": pick saved words that are not in the list yet. */
 function AddWordsPanel({
   list,
   onDone,
@@ -366,10 +403,10 @@ function ListSortMenu({
 
 /** The ⋯ menu next to the list name. */
 function ListActionsMenu({
-  onRename,
+  onEdit,
   onDelete,
 }: {
-  onRename: () => void;
+  onEdit: () => void;
   onDelete: () => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -402,9 +439,9 @@ function ListActionsMenu({
           <button
             type="button"
             role="menuitem"
-            onClick={() => choose(onRename)}
+            onClick={() => choose(onEdit)}
           >
-            Rename
+            Edit
           </button>
           <button
             type="button"
@@ -428,8 +465,7 @@ function ListDetail({ list }: { list: WordList }) {
   const { showToast } = useFeedback();
   const [searchParams, setSearchParams] = useSearchParams();
   const page = readPage(searchParams.get("page"));
-  const [action, setAction] = useState<"" | "rename" | "delete" | "add">("");
-  const [name, setName] = useState(list.name);
+  const [action, setAction] = useState<"" | "edit" | "delete" | "add">("");
 
   const words = useQuery({
     queryKey: wordListKeys.words(userId, list.id, page),
@@ -439,12 +475,6 @@ function ListDetail({ list }: { list: WordList }) {
   });
 
   const refresh = () => refreshListData(queryClient, userId);
-
-  const rename = useMutation({
-    mutationFn: (newName: string) => renameList(list.id, newName),
-    onSuccess: () => setAction(""),
-    onSettled: refresh,
-  });
 
   // Deleting a list never deletes its words from the glossary.
   const remove = useMutation({
@@ -484,8 +514,6 @@ function ListDetail({ list }: { list: WordList }) {
     setSearchParams(nextPage > 1 ? { page: String(nextPage) } : {});
   }
 
-  const trimmed = name.trim();
-
   return (
     <div className="list-detail">
       {/* The name sits in a band; its actions are one joined group on the
@@ -494,6 +522,9 @@ function ListDetail({ list }: { list: WordList }) {
         <div className="list-detail-name">
           <h2 className="list-detail-title">{list.name}</h2>
           <span className="muted">{wordCount(list.word_count)}</span>
+          {list.description && (
+            <p className="list-detail-description">{list.description}</p>
+          )}
         </div>
         <div className="list-head-actions">
           <button
@@ -504,66 +535,14 @@ function ListDetail({ list }: { list: WordList }) {
             + Add words
           </button>
           <ListActionsMenu
-            onRename={() => {
-              setName(list.name);
-              rename.reset();
-              setAction("rename");
-            }}
+            onEdit={() => setAction("edit")}
             onDelete={() => setAction("delete")}
           />
         </div>
       </div>
 
-      {action === "rename" && (
-        <form
-          className="list-rename-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-
-            if (trimmed === list.name) {
-              setAction("");
-            } else if (trimmed && !rename.isPending) {
-              rename.mutate(trimmed);
-            }
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") {
-              setAction("");
-            }
-          }}
-        >
-          <input
-            type="text"
-            value={name}
-            maxLength={80}
-            aria-label="List name"
-            autoFocus
-            onFocus={(event) => event.target.select()}
-            onChange={(event) => {
-              setName(event.target.value);
-              rename.reset();
-            }}
-          />
-          <button
-            type="submit"
-            className="btn secondary"
-            disabled={!trimmed || rename.isPending}
-          >
-            {rename.isPending ? "Saving…" : "Save name"}
-          </button>
-          <button
-            type="button"
-            className="btn secondary"
-            onClick={() => setAction("")}
-          >
-            Cancel
-          </button>
-          {rename.isError && (
-            <p className="field-error" role="alert">
-              {rename.error.message}
-            </p>
-          )}
-        </form>
+      {action === "edit" && (
+        <ListDialog list={list} onClose={() => setAction("")} />
       )}
 
       {action === "delete" && (
@@ -864,7 +843,7 @@ export function ListsPage() {
       )}
 
       {creating && (
-        <NewListDialog
+        <ListDialog
           onClose={(created) => {
             setCreating(false);
 

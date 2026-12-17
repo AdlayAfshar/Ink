@@ -6,6 +6,7 @@ import { GLOSSARY_KEY, GLOSSARY_PAGE_SIZE, type UserWordList } from "./glossary"
 export type WordList = {
   id: string;
   name: string;
+  description: string | null;
   word_count: number;
   created_at: string;
 };
@@ -43,19 +44,24 @@ export function getLists(): Promise<WordList[]> {
   return request<WordList[]>("/lists");
 }
 
-export function createList(name: string): Promise<WordList> {
+// An empty description is stored as no description.
+export function createList(name: string, description = ""): Promise<WordList> {
   return request<WordList>("/lists", {
     method: "POST",
     headers: JSON_HEADERS,
-    body: JSON.stringify({ name }),
+    body: JSON.stringify({ name, description }),
   });
 }
 
-export function renameList(listId: string, name: string): Promise<WordList> {
+export function updateList(
+  listId: string,
+  name: string,
+  description: string,
+): Promise<WordList> {
   return request<WordList>(listPath(listId), {
     method: "PATCH",
     headers: JSON_HEADERS,
-    body: JSON.stringify({ name }),
+    body: JSON.stringify({ name, description }),
   });
 }
 

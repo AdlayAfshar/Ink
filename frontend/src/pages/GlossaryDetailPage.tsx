@@ -175,6 +175,9 @@ export function GlossaryDetailPage() {
                 {listCount} {listCount === 1 ? "word" : "words"}
               </span>
             )}
+            {openList?.description && (
+              <p className="list-detail-description">{openList.description}</p>
+            )}
           </div>
         </div>
         {/* The other lists are the pages under this one, like a book: each
