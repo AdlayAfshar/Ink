@@ -1635,6 +1635,9 @@ a.section-tab:hover {
   /* All lists fit: the more there are, the narrower each column. */
   --step: max(12px, min(84px, calc(440px / var(--pages))));
   position: relative;
+  /* Its own stacking context: the page z-indexes below grow with the number
+     of lists, but stay inside the book and never cover the app header. */
+  z-index: 1;
 }
 
 .list-book > .word-list-head {
@@ -1919,7 +1922,8 @@ a.section-tab:hover {
   margin: 8px 0 0;
   padding-top: 10px;
   border-top: 1px dashed #c9d8f5;
-  color: #6b7f9f;
+  /* Same as the word count: light, but readable (WCAG AA on the band). */
+  color: var(--muted);
   font-size: 16px;
   line-height: 1.5;
   overflow-wrap: anywhere;
